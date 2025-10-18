@@ -2,34 +2,38 @@
 import {
   reactive,
   onMounted,
+  ref,
 } from 'vue';
 import GridItem from './components/grid-item.vue';
 import GridLayout from './components/grid-layout.vue';
 import TestElement from './test-element.vue';
+import Dashboard from './views/pages/Dashboard.vue';
 // import DragFromOutside from './drag-from-outside.vue';
 import { getDocumentDir, setDocumentDir } from './helpers/dom';
+
+const showDashboard = ref(true);
 
 const testLayout = [
   { x: 0, y: 0, w: 2, h: 2, i: '0', resizable: true, draggable: true, static: false, minY: 0, maxY: 2 },
   { x: 2, y: 0, w: 2, h: 4, i: '1', resizable: null, draggable: null, static: true },
-  { x: 4, y: 0, w: 2, h: 5, i: '2', resizable: false, draggable: false, static: false, minX: 4, maxX: 4, minW: 2, maxW: 2, preserveAspectRatio: true },
-  { x: 6, y: 0, w: 2, h: 3, i: '3', resizable: false, draggable: false, static: false, preserveAspectRatio: true },
-  { x: 8, y: 0, w: 2, h: 3, i: '4', resizable: false, draggable: false, static: false },
-  { x: 10, y: 0, w: 2, h: 3, i: '5', resizable: false, draggable: false, static: false },
-  { x: 0, y: 5, w: 2, h: 5, i: '6', resizable: false, draggable: false, static: false },
-  { x: 2, y: 5, w: 2, h: 5, i: '7', resizable: false, draggable: false, static: false },
-  { x: 4, y: 5, w: 2, h: 5, i: '8', resizable: false, draggable: false, static: false },
-  { x: 6, y: 3, w: 2, h: 4, i: '9', resizable: false, draggable: false, static: true },
-  { x: 8, y: 4, w: 2, h: 4, i: '10', resizable: false, draggable: false, static: false },
-  { x: 10, y: 4, w: 2, h: 4, i: '11', resizable: false, draggable: false, static: false, minY: 4 },
-  { x: 0, y: 10, w: 2, h: 5, i: '12', resizable: false, draggable: false, static: false },
-  { x: 2, y: 10, w: 2, h: 5, i: '13', resizable: false, draggable: false, static: false },
-  { x: 4, y: 8, w: 2, h: 4, i: '14', resizable: false, draggable: false, static: false },
-  { x: 6, y: 8, w: 2, h: 4, i: '15', resizable: false, draggable: false, static: false },
-  { x: 8, y: 10, w: 2, h: 5, i: '16', resizable: false, draggable: false, static: false },
-  { x: 10, y: 4, w: 2, h: 2, i: '17', resizable: false, draggable: false, static: false },
-  { x: 0, y: 9, w: 2, h: 3, i: '18', resizable: false, draggable: false, static: false },
-  { x: 2, y: 6, w: 2, h: 2, i: '19', resizable: false, draggable: false, static: false },
+  { x: 4, y: 0, w: 2, h: 5, i: '2', resizable: false, draggable: true, static: false, minX: 4, maxX: 4, minW: 2, maxW: 2, preserveAspectRatio: true },
+  { x: 6, y: 0, w: 2, h: 3, i: '3', resizable: false, draggable: true, static: false, preserveAspectRatio: true },
+  { x: 8, y: 0, w: 2, h: 3, i: '4', resizable: false, draggable: true, static: false },
+  { x: 10, y: 0, w: 2, h: 3, i: '5', resizable: false, draggable: true, static: false },
+  { x: 0, y: 5, w: 2, h: 5, i: '6', resizable: false, draggable: true, static: false },
+  { x: 2, y: 5, w: 2, h: 5, i: '7', resizable: false, draggable: true, static: false },
+  { x: 4, y: 5, w: 2, h: 5, i: '8', resizable: false, draggable: true, static: false },
+  { x: 6, y: 3, w: 2, h: 4, i: '9', resizable: false, draggable: true, static: true },
+  { x: 8, y: 4, w: 2, h: 4, i: '10', resizable: false, draggable: true, static: false },
+  { x: 10, y: 4, w: 2, h: 4, i: '11', resizable: false, draggable: true, static: false, minY: 4 },
+  { x: 0, y: 10, w: 2, h: 5, i: '12', resizable: false, draggable: true, static: false },
+  { x: 2, y: 10, w: 2, h: 5, i: '13', resizable: false, draggable: true, static: false },
+  { x: 4, y: 8, w: 2, h: 4, i: '14', resizable: false, draggable: true, static: false },
+  { x: 6, y: 8, w: 2, h: 4, i: '15', resizable: false, draggable: true, static: false },
+  { x: 8, y: 10, w: 2, h: 5, i: '16', resizable: false, draggable: true, static: false },
+  { x: 10, y: 4, w: 2, h: 2, i: '17', resizable: false, draggable: true, static: false },
+  { x: 0, y: 9, w: 2, h: 3, i: '18', resizable: false, draggable: true, static: false },
+  { x: 2, y: 6, w: 2, h: 2, i: '19', resizable: false, draggable: true, static: false },
 ];
 
 const state = reactive({
@@ -192,8 +196,10 @@ function setRef(e) {
 
 // Drag from outside handlers
 function onToolboxDragStart(event, item) {
+  const baseId = `drag-${Date.now()}`;
+
   draggedItem = {
-    i: `drag-${Date.now()}`,
+    i: baseId,
     w: item.w,
     h: item.h,
     label: item.label,
@@ -233,6 +239,7 @@ function onDropFromOutside(event, item, gridPosition) {
 
   console.info(`### DROPPED FROM OUTSIDE: ${item.i} at X=${gridPosition.x}, Y=${gridPosition.y}`);
 
+  // Add the item to the grid
   state.layout.push({
     x: gridPosition.x,
     y: gridPosition.y,
@@ -246,7 +253,19 @@ function onDropFromOutside(event, item, gridPosition) {
 </script>
 <template>
   <div id="app">
-    <h1 style="text-align: center">Vue Grid Layout</h1>
+    <div style="text-align: center; padding: 20px; background: #f5f5f5; border-bottom: 2px solid #ddd;">
+      <h1 style="margin: 0 0 15px 0;">Vue Grid Layout</h1>
+      <button
+        @click="showDashboard = !showDashboard"
+        style="padding: 10px 20px; font-size: 14px; cursor: pointer; background: #1976d2; color: white; border: none; border-radius: 4px; font-weight: bold;"
+      >
+        {{ showDashboard ? 'Show Test Demo' : 'Show Dashboard Demo' }}
+      </button>
+    </div>
+
+    <Dashboard v-if="showDashboard" />
+
+    <div v-else>
     <div>
       <div class="layoutJSON">
         <div class="columns">
@@ -346,13 +365,12 @@ function onDropFromOutside(event, item, gridPosition) {
         @container-resized="containerResized"
         @moved="moved"
       >
-        <!--<CustomDragElement :text="item.i"></CustomDragElement>-->
         <TestElement :text="item.i" @remove-item="removeItem($event)" />
-        <!--<button @click="clicked">CLICK ME!</button>-->
       </GridItem>
     </GridLayout>
     <hr/>
     <!--DragFromOutside /-->
+    </div>
   </div>
 </template>
 <style scoped>
@@ -447,6 +465,15 @@ function onDropFromOutside(event, item, gridPosition) {
   font-size: 11px;
   opacity: 0.9;
   font-weight: normal;
+}
+
+.toolbox-item-badge {
+  margin-top: 4px;
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.3);
+  padding: 2px 6px;
+  border-radius: 10px;
+  display: inline-block;
 }
 
 /* Make placeholder more visible during drag from outside */

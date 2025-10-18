@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
 import { libInjectCss } from 'vite-plugin-lib-inject-css';
+import { quasar, transformAssetUrls } from '@quasar/vite-plugin';
 import pkg from './package.json';
 import VueDevTools from 'vite-plugin-vue-devtools';
 
@@ -27,8 +28,13 @@ function banner() {
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
     plugins: [
-        vue(),
+        vue({
+            template: { transformAssetUrls }
+        }),
         vueJsx(),
+        quasar({
+            sassVariables: 'src/quasar-variables.sass'
+        }),
         // eslint({                           // REMOVED
         //   include: ['./src/**/*.js', './src/**/*.vue'],
         // }),

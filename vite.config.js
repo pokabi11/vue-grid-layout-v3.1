@@ -45,6 +45,9 @@ export default defineConfig(() => ({
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url)),
+            '~': fileURLToPath(new URL('./src', import.meta.url)),
+            '@packages/mainApp': fileURLToPath(new URL('../mainApp/src', import.meta.url)),
+            '@packages/ui-lib-template': fileURLToPath(new URL('../ui-lib-template/src', import.meta.url)),
         },
     },
     build: {
@@ -77,6 +80,10 @@ export default defineConfig(() => ({
                 exports: 'named',
                 globals: { vue: 'Vue' },
             }],
+        },
+        watch: {
+            // Delay to batch file system events
+            buildDelay: 100,
         },
     },
 }));

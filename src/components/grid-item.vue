@@ -656,10 +656,13 @@ function handleDrag(event) {
   createStyle();
   // Get new XY
   let pos;
+  // During dragmove, don't clamp so we can detect out-of-bounds dragging
+  // During dragend or dragstart, clamp to ensure final position is valid
+  const shouldClamp = event.type !== 'dragmove';
   if (unref(renderRtl)) {
-    pos = calcXY(newPosition.top, newPosition.left);
+    pos = calcXY(newPosition.top, newPosition.left, shouldClamp);
   } else {
-    pos = calcXY(newPosition.top, newPosition.left);
+    pos = calcXY(newPosition.top, newPosition.left, shouldClamp);
   }
 
   state.lastX = x;
@@ -712,7 +715,7 @@ function calcPosition(x, y, w, h) {
  * @return {Object} x and y in grid units.
  */
 // TODO check if this function needs change in order to support rtl.
-function calcXY(top, left) {
+function calcXY(top, left, shouldClamp = true) {
   const colWidth = calcColWidth();
 
   // left = colWidth * x + margin * (x + 1)
@@ -725,9 +728,21 @@ function calcXY(top, left) {
   let x = Math.round((left - state.margin[0]) / (colWidth + state.margin[0]));
   let y = Math.round((top - state.margin[1]) / (state.rowHeight + state.margin[1]));
 
-  // Capping
-  x = Math.max(Math.min(x, state.cols - state.innerW), 0);
-  y = Math.max(Math.min(y, state.maxRows - state.innerH), 0);
+  // Capping - only apply when shouldClamp is true
+  if (shouldClamp) {
+    x = Math.max(Math.min(x, state.cols - state.innerW), 0);
+    y = Math.max(Math.min(y, state.maxRows - state.innerH), 0);
+  } else {
+    // Allow limited overshoot when dragging (max 1 grid unit beyond boundaries)
+    const maxOvershoot = 1;
+    x = Math.max(Math.min(x, state.cols + maxOvershoot), -maxOvershoot);
+    if (state.maxRows > 0) {
+      y = Math.max(Math.min(y, state.maxRows + maxOvershoot), -maxOvershoot);
+    } else {
+      // If no maxRows limit, still apply reasonable bounds
+      y = Math.max(y, -maxOvershoot);
+    }
+  }
 
   return { x, y };
 }

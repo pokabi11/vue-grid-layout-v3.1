@@ -364,12 +364,22 @@ function onDragEvent([eventName, id, x, y, h, w] = []) {
   }
 
   if (eventName === 'dragmove' || eventName === 'dragstart') {
-    // state.placeholder.i = id;
-    state.placeholder.x = l.x;
-    state.placeholder.y = l.y;
-    state.placeholder.w = w;
-    state.placeholder.h = h;
-    state.isDragging = true;
+    // Check if the item is being dragged outside the grid boundaries
+    const isOutOfBounds = x < 0 || y < 0 || x + w > props.cols || (props.maxRows > 0 && y + h > props.maxRows);
+
+    if (isOutOfBounds) {
+      // Hide placeholder when dragged outside grid boundaries
+      state.isDragging = false;
+      // Don't update layout when out of bounds, keep item at last valid position
+      return;
+    } else {
+      // state.placeholder.i = id;
+      state.placeholder.x = x;
+      state.placeholder.y = y;
+      state.placeholder.w = w;
+      state.placeholder.h = h;
+      state.isDragging = true;
+    }
   } else {
     state.isDragging = false;
   }
@@ -535,7 +545,7 @@ function setPlaceholderRef(e) {
 }
 
 // Calculate grid position (x, y) from mouse position
-function calcXY(top, left) {
+function calcXY(top, left, w = 1, h = 1) {
   const colWidth = calcColWidth();
   let x = Math.round((left - props.margin[0]) / (colWidth + props.margin[0]));
   let y = Math.round((top - props.margin[1]) / (props.rowHeight + props.margin[1]));
@@ -544,7 +554,8 @@ function calcXY(top, left) {
     ? getColsFromBreakpoint(state.lastBreakpoint, props.cols)
     : props.colNum;
 
-  x = Math.max(Math.min(x, cols - 1), 0);
+  // Clamp x and y considering the widget's width and height
+  x = Math.max(Math.min(x, cols - w), 0);
   y = Math.max(y, 0);
 
   return { x, y };
@@ -556,6 +567,23 @@ function calcColWidth() {
     ? getColsFromBreakpoint(state.lastBreakpoint, props.cols)
     : props.colNum;
   return (state.width - (props.margin[0] * (cols + 1))) / cols;
+}
+
+// Calculate centered grid position for drag from outside
+// Offsets the mouse position so the widget centers on the cursor
+function calcXYCentered(top, left, w, h) {
+  const colWidth = calcColWidth();
+
+  // Calculate the pixel offset to center the widget on the cursor
+  const widgetWidthPx = colWidth * w + props.margin[0] * (w - 1);
+  const widgetHeightPx = props.rowHeight * h + props.margin[1] * (h - 1);
+
+  // Offset mouse position by half the widget size
+  const centeredLeft = left - (widgetWidthPx / 2);
+  const centeredTop = top - (widgetHeightPx / 2);
+
+  // Use the regular calcXY with the centered position
+  return calcXY(centeredTop, centeredLeft, w, h);
 }
 
 // Drag from outside handlers
@@ -572,7 +600,8 @@ function onDragFromOutsideStart(e, item) {
   };
 
   state.mouseXY = mouseInGrid;
-  const { x, y } = calcXY(mouseInGrid.y, mouseInGrid.x);
+  // Use centered calculation for better UX
+  const { x, y } = calcXYCentered(mouseInGrid.y, mouseInGrid.x, item.w, item.h);
 
   state.placeholder.i = item.i;
   state.placeholder.x = x;
@@ -613,10 +642,14 @@ function onDragFromOutsideMove(e) {
 
   // Show placeholder and calculate position
   state.isDragging = true;
-  const { x, y } = calcXY(mouseInGrid.y, mouseInGrid.x);
+  // Use centered calculation for better UX
+  const { x, y } = calcXYCentered(mouseInGrid.y, mouseInGrid.x, state.dragFromOutsideItem.w, state.dragFromOutsideItem.h);
 
+  // Update placeholder position with clamped values
   state.placeholder.x = x;
   state.placeholder.y = y;
+  state.placeholder.w = state.dragFromOutsideItem.w;
+  state.placeholder.h = state.dragFromOutsideItem.h;
 
   emit('drag-from-outside-move', e, state.dragFromOutsideItem, { x, y });
   emit('drop-drag-over', e, state.dragFromOutsideItem, { x, y });
@@ -645,7 +678,8 @@ function onDragFromOutsideEnd(e) {
   if (isOutsideGrid) {
     emit('drag-from-outside-end', e, state.dragFromOutsideItem, null);
   } else {
-    const { x, y } = calcXY(mouseInGrid.y, mouseInGrid.x);
+    // Use centered calculation for better UX
+    const { x, y } = calcXYCentered(mouseInGrid.y, mouseInGrid.x, state.dragFromOutsideItem.w, state.dragFromOutsideItem.h);
     emit('drag-from-outside-end', e, state.dragFromOutsideItem, { x, y });
   }
 
